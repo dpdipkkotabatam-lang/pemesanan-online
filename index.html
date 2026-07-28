@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin</title>
+  <meta name="theme-color" content="#111827" />
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --panel: #ffffff;
+      --dark: #111827;
+      --dark-2: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --primary: #f5b800;
+      --primary-dark: #d99d00;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --shadow: 0 12px 30px rgba(17, 24, 39, 0.09);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--dark);
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .login-page {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at top right, rgba(245,184,0,.22), transparent 35%),
+        linear-gradient(135deg, #0b0f17, #1f2937);
+    }
+
+    .login-card {
+      width: min(430px, 100%);
+      background: rgba(255,255,255,.98);
+      border-radius: 22px;
+      padding: 32px;
+      box-shadow: 0 24px 80px rgba(0,0,0,.35);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .brand-logo {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #111;
+      font-weight: 900;
+      font-size: 20px;
+      box-shadow: 0 8px 20px rgba(245,184,0,.3);
+    }
+
+    .brand h1,
+    .brand p {
+      margin: 0;
+    }
+
+    .brand h1 {
+      font-size: 21px;
+    }
+
+    .brand p {
+      margin-top: 3px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 7px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 12px 13px;
+      outline: none;
+      background: white;
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(245,184,0,.13);
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 11px;
+      padding: 11px 16px;
+      font-weight: 800;
+      transition: .2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #111;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-dark {
+      background: var(--dark);
+      color: white;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-light {
+      background: #f9fafb;
+      color: var(--dark);
+      border: 1px solid var(--line);
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .login-message {
+      margin-top: 14px;
+      min-height: 20px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .login-message.error {
+      color: var(--danger);
+    }
+
+    .login-message.success {
+      color: var(--success);
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 250px 1fr;
+    }
+
+    .sidebar {
+      background: var(--dark);
+      color: white;
+      padding: 22px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .sidebar .brand {
+      padding: 0 8px 20px;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+
+    .sidebar .brand p {
+      color: #9ca3af;
+    }
+
+    .nav {
+      display: grid;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .nav button {
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 13px;
+      text-align: left;
+      background: transparent;
+      color: #d1d5db;
+      font-weight: 700;
+    }
+
+    .nav button:hover,
+    .nav button.active {
+      background: var(--primary);
+      color: #111;
+    }
+
+    .sidebar-bottom {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 20px;
+    }
+
+    .admin-info {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .main {
+      min-width: 0;
+    }
+
+    .topbar {
+      height: 72px;
+      background: white;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 26px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .content {
+      padding: 26px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(229,231,235,.85);
+    }
+
+    .stat-card span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .stat-card strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 28px;
+    }
+
+    .panel {
+      background: white;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(229,231,235,.85);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-header h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .panel-body {
+      padding: 20px;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar input {
+      min-width: 220px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    th,
+    td {
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f9fafb;
+      color: #374151;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .product-img {
+      width: 48px;
+      height: 48px;
+      border-radius: 9px;
+      object-fit: cover;
+      background: #eee;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #f3f4f6;
+    }
+
+    .badge.success {
+      color: #166534;
+      background: #dcfce7;
+    }
+
+    .badge.warning {
+      color: #92400e;
+      background: #fef3c7;
+    }
+
+    .badge.danger {
+      color: #991b1b;
+      background: #fee2e2;
+    }
+
+    .actions {
+      display: flex;
+      gap: 7px;
+    }
+
+    .actions .btn {
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+
+    .empty {
+      padding: 30px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .notice {
+      margin-bottom: 18px;
+      padding: 13px 15px;
+      border-radius: 11px;
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-card {
+      width: min(620px, 100%);
+      max-height: 90vh;
+      overflow: auto;
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 24px 80px rgba(0,0,0,.28);
+    }
+
+    .modal-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+    }
+
+    .modal-body {
+      padding: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    @media (max-width: 1000px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: fixed;
+        z-index: 50;
+        width: 250px;
+        transform: translateX(-100%);
+        transition: .2s ease;
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .sidebar-bottom {
+        position: static;
+        margin-top: 28px;
+      }
+
+      .topbar {
+        padding: 0 16px;
+      }
+
+      .content {
+        padding: 16px;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .desktop-only {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <section id="loginPage" class="login-page">
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-logo">AP</div>
+        <div>
+          <h1>Admin Panel</h1>
+          <p>Masuk menggunakan akun admin Supabase</p>
+        </div>
+      </div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" placeholder="admin@email.com" required />
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" placeholder="Masukkan password" required />
+        </div>
+
+        <button id="loginButton" class="btn btn-primary btn-full" type="submit">
+          Masuk ke Panel
+        </button>
+
+        <div id="loginMessage" class="login-message"></div>
+      </form>
+    </div>
+  </section>
+
+  <div id="app" class="app hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">AP</div>
+        <div>
+          <h1>Admin Panel</h1>
+          <p>Supabase Dashboard</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-link active" data-section="dashboard">Dashboard</button>
+        <button class="nav-link" data-section="products">Produk</button>
+        <button class="nav-link" data-section="orders">Pesanan</button>
+        <button class="nav-link" data-section="customers">Pelanggan</button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div id="adminEmail" class="admin-info"></div>
+        <button id="logoutButton" class="btn btn-danger btn-full">Keluar</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button id="menuButton" class="btn btn-light">☰</button>
+          <h2 id="pageTitle">Dashboard</h2>
+        </div>
+
+        <button id="refreshButton" class="btn btn-light desktop-only">Muat Ulang</button>
+      </header>
+
+      <div class="content">
+        <div id="globalNotice" class="notice hidden"></div>
+
+        <section id="dashboardSection" class="section active">
+          <div class="stats">
+            <div class="stat-card">
+              <span>Total Produk</span>
+              <strong id="statProducts">0</strong>
+            </div>
+
+            <div class="stat-card">
+              <span>Total Pelanggan</span>
+              <strong id="statCustomers">0</strong>
+            </div>
+
+            <div class="stat-card">
+              <span>Total Pesanan</span>
+              <strong id="statOrders">0</strong>
+            </div>
+
+            <div class="stat-card">
+              <span>Total Pendapatan</span>
+              <strong id="statRevenue">Rp0</strong>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Pesanan Terbaru</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID Pesanan</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Tanggal</th>
+                  </tr>
+                </thead>
+                <tbody id="recentOrdersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="productsSection" class="section">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Data Produk</h3>
+              <div class="toolbar">
+                <input id="productSearch" type="search" placeholder="Cari produk..." />
+                <button id="addProductButton" class="btn btn-primary">+ Tambah Produk</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Foto</th>
+                    <th>Nama Produk</th>
+                    <th>Harga</th>
+                    <th>Stok</th>
+                    <th>Tanggal</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="productsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="ordersSection" class="section">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Data Pesanan</h3>
+              <button id="loadOrdersButton" class="btn btn-light">Muat Ulang</button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID Pesanan</th>
+                    <th>Pelanggan</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Tanggal</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="ordersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="customersSection" class="section">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Data Pelanggan</h3>
+              <button id="loadCustomersButton" class="btn btn-light">Muat Ulang</button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nama</th>
+                    <th>Email</th>
+                    <th>Telepon</th>
+                    <th>Tanggal Daftar</th>
+                  </tr>
+                </thead>
+                <tbody id="customersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="productModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="productModalTitle">Tambah Produk</h3>
+        <button id="closeProductModal" class="btn btn-light">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="productForm">
+          <input id="productId" type="hidden" />
+
+          <div class="field">
+            <label for="productName">Nama Produk</label>
+            <input id="productName" type="text" required />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="productPrice">Harga</label>
+              <input id="productPrice" type="number" min="0" required />
+            </div>
+
+            <div class="field">
+              <label for="productStock">Stok</label>
+              <input id="productStock" type="number" min="0" value="0" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="productImage">URL Gambar</label>
+            <input id="productImage" type="url" placeholder="https://..." />
+          </div>
+
+          <div class="field">
+            <label for="productDescription">Deskripsi</label>
+            <textarea id="productDescription" rows="4"></textarea>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" id="cancelProductButton" class="btn btn-light">Batal</button>
+            <button type="submit" id="saveProductButton" class="btn btn-primary">Simpan Produk</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*
+      ================================================================
+      WAJIB DIUBAH
+      ================================================================
+      Ambil nilainya dari:
+      Supabase > Project Settings > API
+
+      Jangan gunakan service_role key di file ini.
+    */
+    const SUPABASE_URL = "MASUKKAN_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "MASUKKAN_SUPABASE_ANON_KEY";
+
+    /*
+      Struktur kolom yang digunakan file ini:
+
+      products:
+      id, name, price, stock, image_url, description, created_at
+
+      customers:
+      id, name, email, phone, created_at
+
+      orders:
+      id, customer_id, total_amount, status, created_at
+
+      profiles:
+      id, role
+
+      Jika nama kolom tabel Anda berbeda, sesuaikan pada bagian JavaScript.
+    */
+
+    const { createClient } = supabase;
+    const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const rupiah = new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0
+    });
+
+    let currentUser = null;
+    let productsCache = [];
+    let customersCache = [];
+    let ordersCache = [];
+
+    const loginPage = document.getElementById("loginPage");
+    const app = document.getElementById("app");
+    const loginForm = document.getElementById("loginForm");
+    const loginButton = document.getElementById("loginButton");
+    const loginMessage = document.getElementById("loginMessage");
+    const globalNotice = document.getElementById("globalNotice");
+    const sidebar = document.getElementById("sidebar");
+
+    function showLoginMessage(message, type = "error") {
+      loginMessage.textContent = message;
+      loginMessage.className = "login-message " + type;
+    }
+
+    function showNotice(message) {
+      globalNotice.textContent = message;
+      globalNotice.classList.remove("hidden");
+    }
+
+    function hideNotice() {
+      globalNotice.classList.add("hidden");
+      globalNotice.textContent = "";
+    }
+
+    function formatDate(value) {
+      if (!value) return "-";
+      return new Date(value).toLocaleString("id-ID", {
+        dateStyle: "medium",
+        timeStyle: "short"
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function shortId(value) {
+      if (!value) return "-";
+      const text = String(value);
+      return text.length > 12 ? text.slice(0, 8) + "…" : text;
+    }
+
+    function statusClass(status) {
+      const value = String(status || "").toLowerCase();
+
+      if (["selesai", "success", "completed", "paid"].includes(value)) {
+        return "success";
+      }
+
+      if (["batal", "cancelled", "failed"].includes(value)) {
+        return "danger";
+      }
+
+      return "warning";
+    }
+
+    async function verifyAdmin(user) {
+      const { data, error } = await db
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (error) {
+        throw new Error(
+          "Tidak dapat memeriksa role admin. Pastikan tabel profiles dan policy RLS sudah benar. Detail: " +
+          error.message
+        );
+      }
+
+      return data?.role === "admin";
+    }
+
+    async function showApp(user) {
+      const isAdmin = await verifyAdmin(user);
+
+      if (!isAdmin) {
+        await db.auth.signOut();
+        throw new Error("Akun ini bukan admin.");
+      }
+
+      currentUser = user;
+      document.getElementById("adminEmail").textContent = user.email || "Admin";
+      loginPage.classList.add("hidden");
+      app.classList.remove("hidden");
+
+      await loadAll();
+    }
+
+    async function loadAll() {
+      hideNotice();
+
+      const results = await Promise.allSettled([
+        loadProducts(),
+        loadCustomers(),
+        loadOrders()
+      ]);
+
+      const errors = results
+        .filter(result => result.status === "rejected")
+        .map(result => result.reason?.message || "Terjadi kesalahan.");
+
+      if (errors.length) {
+        showNotice(errors.join(" | "));
+      }
+
+      updateDashboard();
+    }
+
+    async function loadProducts() {
+      const { data, error } = await db
+        .from("products")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        throw new Error("Produk gagal dimuat: " + error.message);
+      }
+
+      productsCache = data || [];
+      renderProducts(productsCache);
+      document.getElementById("statProducts").textContent = productsCache.length;
+    }
+
+    async function loadCustomers() {
+      const { data, error } = await db
+        .from("customers")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        throw new Error("Pelanggan gagal dimuat: " + error.message);
+      }
+
+      customersCache = data || [];
+      renderCustomers(customersCache);
+      document.getElementById("statCustomers").textContent = customersCache.length;
+    }
+
+    async function loadOrders() {
+      const { data, error } = await db
+        .from("orders")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        throw new Error("Pesanan gagal dimuat: " + error.message);
+      }
+
+      ordersCache = data || [];
+      renderOrders(ordersCache);
+      document.getElementById("statOrders").textContent = ordersCache.length;
+    }
+
+    function updateDashboard() {
+      const revenue = ordersCache.reduce((total, order) => {
+        return total + Number(order.total_amount || 0);
+      }, 0);
+
+      document.getElementById("statRevenue").textContent = rupiah.format(revenue);
+
+      const recent = ordersCache.slice(0, 5);
+      const body = document.getElementById("recentOrdersBody");
+
+      if (!recent.length) {
+        body.innerHTML = '<tr><td colspan="4" class="empty">Belum ada pesanan.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = recent.map(order => `
+        <tr>
+          <td title="${escapeHtml(order.id)}">${escapeHtml(shortId(order.id))}</td>
+          <td>${rupiah.format(Number(order.total_amount || 0))}</td>
+          <td>
+            <span class="badge ${statusClass(order.status)}">
+              ${escapeHtml(order.status || "pending")}
+            </span>
+          </td>
+          <td>${formatDate(order.created_at)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderProducts(items) {
+      const body = document.getElementById("productsBody");
+
+      if (!items.length) {
+        body.innerHTML = '<tr><td colspan="6" class="empty">Belum ada produk.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = items.map(product => `
+        <tr>
+          <td>
+            <img
+              class="product-img"
+              src="${escapeHtml(product.image_url || "https://placehold.co/100x100?text=Produk")}"
+              alt="${escapeHtml(product.name || "Produk")}"
+              onerror="this.src='https://placehold.co/100x100?text=Produk'"
+            />
+          </td>
+          <td>
+            <strong>${escapeHtml(product.name || "-")}</strong>
+            <div style="margin-top:4px;color:#6b7280;max-width:260px">
+              ${escapeHtml(product.description || "")}
+            </div>
+          </td>
+          <td>${rupiah.format(Number(product.price || 0))}</td>
+          <td>${escapeHtml(product.stock ?? 0)}</td>
+          <td>${formatDate(product.created_at)}</td>
+          <td>
+            <div class="actions">
+              <button
+                class="btn btn-light"
+                onclick="editProduct('${escapeHtml(product.id)}')"
+              >
+                Edit
+              </button>
+              <button
+                class="btn btn-danger"
+                onclick="deleteProduct('${escapeHtml(product.id)}')"
+              >
+                Hapus
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderCustomers(items) {
+      const body = document.getElementById("customersBody");
+
+      if (!items.length) {
+        body.innerHTML = '<tr><td colspan="4" class="empty">Belum ada pelanggan.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = items.map(customer => `
+        <tr>
+          <td>${escapeHtml(customer.name || "-")}</td>
+          <td>${escapeHtml(customer.email || "-")}</td>
+          <td>${escapeHtml(customer.phone || "-")}</td>
+          <td>${formatDate(customer.created_at)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderOrders(items) {
+      const body = document.getElementById("ordersBody");
+
+      if (!items.length) {
+        body.innerHTML = '<tr><td colspan="6" class="empty">Belum ada pesanan.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = items.map(order => {
+        const customer = customersCache.find(item => item.id === order.customer_id);
+        const customerName =
+          customer?.name ||
+          customer?.email ||
+          order.customer_id ||
+          "-";
+
+        return `
+          <tr>
+            <td title="${escapeHtml(order.id)}">${escapeHtml(shortId(order.id))}</td>
+            <td>${escapeHtml(customerName)}</td>
+            <td>${rupiah.format(Number(order.total_amount || 0))}</td>
+            <td>
+              <span class="badge ${statusClass(order.status)}">
+                ${escapeHtml(order.status || "pending")}
+              </span>
+            </td>
+            <td>${formatDate(order.created_at)}</td>
+            <td>
+              <select
+                onchange="updateOrderStatus('${escapeHtml(order.id)}', this.value)"
+                style="border:1px solid #e5e7eb;border-radius:8px;padding:8px"
+              >
+                ${["pending", "diproses", "dikirim", "selesai", "batal"]
+                  .map(status => `
+                    <option
+                      value="${status}"
+                      ${String(order.status).toLowerCase() === status ? "selected" : ""}
+                    >
+                      ${status}
+                    </option>
+                  `).join("")}
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openProductModal(product = null) {
+      document.getElementById("productModal").classList.remove("hidden");
+      document.getElementById("productModalTitle").textContent =
+        product ? "Edit Produk" : "Tambah Produk";
+
+      document.getElementById("productId").value = product?.id || "";
+      document.getElementById("productName").value = product?.name || "";
+      document.getElementById("productPrice").value = product?.price || "";
+      document.getElementById("productStock").value = product?.stock ?? 0;
+      document.getElementById("productImage").value = product?.image_url || "";
+      document.getElementById("productDescription").value = product?.description || "";
+    }
+
+    function closeProductModal() {
+      document.getElementById("productModal").classList.add("hidden");
+      document.getElementById("productForm").reset();
+      document.getElementById("productId").value = "";
+    }
+
+    window.editProduct = function(id) {
+      const product = productsCache.find(item => String(item.id) === String(id));
+
+      if (!product) {
+        alert("Produk tidak ditemukan.");
+        return;
+      }
+
+      openProductModal(product);
+    };
+
+    window.deleteProduct = async function(id) {
+      const product = productsCache.find(item => String(item.id) === String(id));
+      const confirmed = confirm(
+        `Hapus produk "${product?.name || id}"? Data yang dihapus tidak dapat dikembalikan.`
+      );
+
+      if (!confirmed) return;
+
+      const { error } = await db
+        .from("products")
+        .delete()
+        .eq("id", id);
+
+      if (error) {
+        alert("Produk gagal dihapus: " + error.message);
+        return;
+      }
+
+      await loadProducts();
+      updateDashboard();
+    };
+
+    window.updateOrderStatus = async function(id, status) {
+      const { error } = await db
+        .from("orders")
+        .update({ status })
+        .eq("id", id);
+
+      if (error) {
+        alert("Status pesanan gagal diperbarui: " + error.message);
+        await loadOrders();
+        return;
+      }
+
+      await loadOrders();
+      updateDashboard();
+    };
+
+    loginForm.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      loginButton.disabled = true;
+      loginButton.textContent = "Sedang masuk...";
+      showLoginMessage("");
+
+      try {
+        if (
+          SUPABASE_URL.includes("MASUKKAN_") ||
+          SUPABASE_ANON_KEY.includes("MASUKKAN_")
+        ) {
+          throw new Error(
+            "Masukkan SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu pada file index.html."
+          );
+        }
+
+        const { data, error } = await db.auth.signInWithPassword({
+          email,
+          password
+        });
+
+        if (error) throw error;
+
+        await showApp(data.user);
+      } catch (error) {
+        await db.auth.signOut();
+        showLoginMessage(error.message || "Login gagal.");
+      } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = "Masuk ke Panel";
+      }
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      await db.auth.signOut();
+      location.reload();
+    });
+
+    document.getElementById("refreshButton").addEventListener("click", loadAll);
+    document.getElementById("loadOrdersButton").addEventListener("click", async () => {
+      hideNotice();
+
+      try {
+        await loadOrders();
+        updateDashboard();
+      } catch (error) {
+        showNotice(error.message);
+      }
+    });
+
+    document.getElementById("loadCustomersButton").addEventListener("click", async () => {
+      hideNotice();
+
+      try {
+        await loadCustomers();
+      } catch (error) {
+        showNotice(error.message);
+      }
+    });
+
+    document.getElementById("addProductButton").addEventListener("click", () => {
+      openProductModal();
+    });
+
+    document.getElementById("closeProductModal").addEventListener("click", closeProductModal);
+    document.getElementById("cancelProductButton").addEventListener("click", closeProductModal);
+
+    document.getElementById("productModal").addEventListener("click", event => {
+      if (event.target.id === "productModal") {
+        closeProductModal();
+      }
+    });
+
+    document.getElementById("productForm").addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const id = document.getElementById("productId").value;
+      const payload = {
+        name: document.getElementById("productName").value.trim(),
+        price: Number(document.getElementById("productPrice").value || 0),
+        stock: Number(document.getElementById("productStock").value || 0),
+        image_url: document.getElementById("productImage").value.trim() || null,
+        description: document.getElementById("productDescription").value.trim() || null
+      };
+
+      const saveButton = document.getElementById("saveProductButton");
+      saveButton.disabled = true;
+      saveButton.textContent = "Menyimpan...";
+
+      let result;
+
+      if (id) {
+        result = await db
+          .from("products")
+          .update(payload)
+          .eq("id", id);
+      } else {
+        result = await db
+          .from("products")
+          .insert(payload);
+      }
+
+      saveButton.disabled = false;
+      saveButton.textContent = "Simpan Produk";
+
+      if (result.error) {
+        alert("Produk gagal disimpan: " + result.error.message);
+        return;
+      }
+
+      closeProductModal();
+      await loadProducts();
+      updateDashboard();
+    });
+
+    document.getElementById("productSearch").addEventListener("input", event => {
+      const keyword = event.target.value.toLowerCase().trim();
+
+      const filtered = productsCache.filter(product => {
+        return (
+          String(product.name || "").toLowerCase().includes(keyword) ||
+          String(product.description || "").toLowerCase().includes(keyword)
+        );
+      });
+
+      renderProducts(filtered);
+    });
+
+    document.querySelectorAll(".nav-link").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".nav-link").forEach(item => {
+          item.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+        document.querySelectorAll(".section").forEach(section => {
+          section.classList.remove("active");
+        });
+
+        const sectionName = button.dataset.section;
+        document.getElementById(sectionName + "Section").classList.add("active");
+
+        const titleMap = {
+          dashboard: "Dashboard",
+          products: "Produk",
+          orders: "Pesanan",
+          customers: "Pelanggan"
+        };
+
+        document.getElementById("pageTitle").textContent =
+          titleMap[sectionName] || "Admin Panel";
+
+        sidebar.classList.remove("open");
+      });
+    });
+
+    document.getElementById("menuButton").addEventListener("click", () => {
+      sidebar.classList.toggle("open");
+    });
+
+    async function restoreSession() {
+      try {
+        if (
+          SUPABASE_URL.includes("MASUKKAN_") ||
+          SUPABASE_ANON_KEY.includes("MASUKKAN_")
+        ) {
+          return;
+        }
+
+        const {
+          data: { session }
+        } = await db.auth.getSession();
+
+        if (session?.user) {
+          await showApp(session.user);
+        }
+      } catch (error) {
+        await db.auth.signOut();
+        showLoginMessage(error.message || "Sesi tidak dapat dipulihkan.");
+      }
+    }
+
+    restoreSession();
+  </script>
+</body>
+</html>
